@@ -39,12 +39,20 @@ const res = await journeys('YOUR API KEY', {
 ### Simplified version
 
 ```typescript
-import { simplifyJourneys } from 'sncf-api-wrapper';
+import { simplifiedJourneys } from 'sncf-api-wrapper';
 
 const res = await simplifiedJourneys('YOUR API KEY', {
   // any parameters from the API documentation (https://doc.navitia.io/#journeys)
 })
 ```
+
+Each simplified journey has `durationSeconds` and `co2Grams`. Each section is a train ride (`public_transport` only, walks and waits are left out) with:
+
+- `train`: `commercialMode`, `network`, `code` (line, e.g. `K6`), `name`, `color`, `textColor`, `number` (e.g. `17639`), `headsign`, `direction`
+- `realtime`: `true` when the times come from real-time data
+- `departureDelayMinutes` / `arrivalDelayMinutes`: signed delay in minutes (`null` without a scheduled time)
+- `stops`: every stop with `name`, `departureTime`, `baseDepartureTime`, `arrivalTime`, `baseArrivalTime`
+- `co2Grams`
 
 ## Places
 
@@ -56,4 +64,34 @@ import { places } from 'sncf-api-wrapper';
 const res = await places('YOUR API KEY', {
   // any parameters from the API documentation (https://doc.navitia.io/#places)
 })
+```
+
+## API key check
+
+```typescript
+import { checkApiKey } from 'sncf-api-wrapper';
+
+const valid = await checkApiKey('YOUR API KEY') // true or false
+```
+
+## Errors
+
+`journeys`, `simplifiedJourneys` and `places` reject with a `SncfApiError` when the API answers with an error:
+
+- `status`: the HTTP status (`401` for an invalid key)
+- `id`: the Navitia error id when there is one (`unknown_object` for an unknown station, `no_solution` when no journey matches)
+- `message`: the API message
+
+A network failure rejects with a plain `Error`.
+
+```typescript
+import { simplifiedJourneys, SncfApiError } from 'sncf-api-wrapper';
+
+try {
+  await simplifiedJourneys('YOUR API KEY', { from, to })
+} catch (e) {
+  if (e instanceof SncfApiError && e.status === 401) {
+    // invalid key
+  }
+}
 ```
