@@ -1,0 +1,6 @@
+{
+  "status": 401,
+  "body": {
+    "message": "Token absent in the database You can get one at http://www.navitia.io or contact your support if you’re using the opensource version of Navitia https://github.com/hove-io/navitia"
+  }
+}

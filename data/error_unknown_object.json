@@ -1,0 +1,19 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "id": "unknown_object",
+      "message": "The entry point: stop_area:SNCF:87686006 is not valid"
+    },
+    "feed_publishers": [],
+    "links": [],
+    "tickets": [],
+    "disruptions": [],
+    "context": {
+      "current_datetime": "20261203T193729",
+      "timezone": "Europe/Paris"
+    },
+    "notes": [],
+    "exceptions": []
+  }
+}
