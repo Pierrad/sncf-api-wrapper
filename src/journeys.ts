@@ -2,6 +2,7 @@ import fetch from "node-fetch";
 import { FullJourney, Journey, SimplifiedDisruption, SimplifiedJourney } from "./types";
 import { differenceInSecs, isoDateTimeToDate, secondsToHMS } from "./utils/datetime";
 import { formatParams } from "./utils/url";
+import { readJson } from "./errors";
 
 export type JourneysParams = {
   from: string
@@ -38,17 +39,17 @@ export type JourneysParams = {
 
 async function makeRequest(api_key: string, params: JourneysParams): Promise<FullJourney> {
   const url = `https://api.sncf.com/v1/coverage/sncf/journeys?${formatParams(params)}`
+  let res
   try {
-    const res = await fetch(url, {
+    res = await fetch(url, {
       headers: {
         Authorization: api_key
       }
     })
-    const json: FullJourney = await res.json()
-    return json
   } catch (err) {
     throw new Error("Error while fetching journeys")
   }
+  return readJson<FullJourney>(res)
 }
 
 export async function journeys(api_key: string, params: JourneysParams): Promise<Journey[]> {

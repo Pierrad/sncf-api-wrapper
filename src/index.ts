@@ -1,4 +1,5 @@
 export { journeys, simplifiedJourneys } from "./journeys"
 export { places } from "./places"
 export { checkApiKey } from "./check"
+export { SncfApiError } from "./errors"
 export * from "./types"
