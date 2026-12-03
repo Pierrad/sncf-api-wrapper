@@ -1,7 +1,29 @@
+export type SimplifiedTrain = {
+  commercialMode: string
+  network: string
+  code: string
+  name: string
+  color: string
+  textColor: string
+  number: string
+  headsign: string
+  direction: string
+}
+
+export type SimplifiedStop = {
+  name: string
+  departureTime: Date
+  baseDepartureTime: Date
+  arrivalTime: Date
+  baseArrivalTime: Date
+}
+
 export type SimplifiedJourney = {
   departureTime: Date
   arrivalTime: Date
   duration: string
+  durationSeconds: number
+  co2Grams: number | null
   nbTransfers: number
   status: string
   sections: {
@@ -18,6 +40,12 @@ export type SimplifiedJourney = {
       headsign: string
     }
     disruptions: SimplifiedDisruption[]
+    train: SimplifiedTrain | null
+    realtime: boolean
+    departureDelayMinutes: number | null
+    arrivalDelayMinutes: number | null
+    stops: SimplifiedStop[]
+    co2Grams: number | null
   }[]
 }
 

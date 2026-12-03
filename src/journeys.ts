@@ -1,5 +1,5 @@
 import fetch from "node-fetch";
-import { FullJourney, Journey, SimplifiedDisruption, SimplifiedJourney } from "./types";
+import { FullJourney, Journey, Section, SimplifiedDisruption, SimplifiedJourney, SimplifiedStop, SimplifiedTrain, StopDateTime } from "./types";
 import { differenceInSecs, isoDateTimeToDate, secondsToHMS } from "./utils/datetime";
 import { formatParams } from "./utils/url";
 import { readJson } from "./errors";
@@ -62,10 +62,8 @@ export async function simplifiedJourneys(api_key: string, params: JourneysParams
 
 function simplifyJourneys(fullJourney: FullJourney): SimplifiedJourney[] {
   return fullJourney.journeys.map((journey) => {
-    const sections = journey.sections.map((section, index) => {
-      if (index === 0) return null
-      if (index === journey.sections.length - 1) return null
-      if (section.type === 'waiting') return null
+    const sections = journey.sections.map((section) => {
+      if (section.type !== 'public_transport') return null
 
       const departureDate = isoDateTimeToDate(section.departure_date_time)
       const arrivalDate = isoDateTimeToDate(section.arrival_date_time)
@@ -88,6 +86,12 @@ function simplifyJourneys(fullJourney: FullJourney): SimplifiedJourney[] {
           headsign: section?.display_informations?.headsign,
         },
         disruptions: disruptions(formatDisruptions(section.display_informations), fullJourney.disruptions),
+        train: train(section.display_informations),
+        realtime: section.data_freshness === 'realtime',
+        departureDelayMinutes: baseDepartureDate ? delayMinutes(departureDate, baseDepartureDate) : null,
+        arrivalDelayMinutes: baseArrivalDate ? delayMinutes(arrivalDate, baseArrivalDate) : null,
+        stops: (section.stop_date_times ?? []).map(stop),
+        co2Grams: section.co2_emission?.value ?? null,
       }
     }).filter((section) => section !== null).map((section) => section as SimplifiedJourney['sections'][0])
 
@@ -95,11 +99,45 @@ function simplifyJourneys(fullJourney: FullJourney): SimplifiedJourney[] {
       departureTime: isoDateTimeToDate(journey.departure_date_time),
       arrivalTime: isoDateTimeToDate(journey.arrival_date_time),
       duration: secondsToHMS(journey.duration),
+      durationSeconds: journey.duration,
+      co2Grams: journey.co2_emission?.value ?? null,
       nbTransfers: journey.nb_transfers,
       status: journey.status,
       sections,
     }
   })
+}
+
+function delayMinutes(real: Date, base: Date): number {
+  return Math.round((real.getTime() - base.getTime()) / 60000)
+}
+
+function train(info: Section['display_informations']): SimplifiedTrain | null {
+  if (!info) return null
+  return {
+    commercialMode: info.commercial_mode,
+    network: info.network,
+    code: info.code,
+    name: info.name,
+    color: info.color,
+    textColor: info.text_color,
+    number: info.trip_short_name,
+    headsign: info.headsign,
+    direction: info.direction,
+  }
+}
+
+function stop(stopDateTime: StopDateTime): SimplifiedStop {
+  const departureTime = isoDateTimeToDate(stopDateTime.departure_date_time)
+  const arrivalTime = isoDateTimeToDate(stopDateTime.arrival_date_time)
+  return {
+    name: stopDateTime.stop_point.name,
+    departureTime,
+    // base_schedule answers may omit base times: they equal the real ones then
+    baseDepartureTime: stopDateTime.base_departure_date_time ? isoDateTimeToDate(stopDateTime.base_departure_date_time) : departureTime,
+    arrivalTime,
+    baseArrivalTime: stopDateTime.base_arrival_date_time ? isoDateTimeToDate(stopDateTime.base_arrival_date_time) : arrivalTime,
+  }
 }
 
 function disruptions(disruptionIds: string[] | null, disruptions: FullJourney['disruptions']): SimplifiedDisruption[] | null {
